@@ -52,6 +52,7 @@ public class NotEnoughPotsForgeClient {
     event.register(mimicBlockColor(blockColors, Blocks.JUNGLE_LEAVES), NotEnoughPotsBlockType.POTTED_JUNGLE_LEAVES.findBlock());
     event.register(mimicBlockColor(blockColors, Blocks.ACACIA_LEAVES), NotEnoughPotsBlockType.POTTED_ACACIA_LEAVES.findBlock());
     event.register(mimicBlockColor(blockColors, Blocks.DARK_OAK_LEAVES), NotEnoughPotsBlockType.POTTED_DARK_OAK_LEAVES.findBlock());
+    event.register(mimicBlockColor(blockColors, Blocks.GRASS_BLOCK), NotEnoughPotsBlockType.POTTED_GRASS_BLOCK.findBlock());
     event.register(waterPlantBlockColor(blockColors, Blocks.LILY_PAD), NotEnoughPotsBlockType.POTTED_LILY_PAD.findBlock());
     // 1.17+ (AZALEA_LEAVES, FLOWERING_AZALEA_LEAVES and GLOW_LICHEN are not tinted!)
     // 1.19+ (MANGROVE_ROOTS is not tinted!)
