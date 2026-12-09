@@ -42,3 +42,20 @@ tasks.named('sourcesJar', Jar) {
 	dependsOn(configurations.commonResources)
 	from(configurations.commonResources)
 }
+
+def verifyJar = tasks.register('verifyJar') {
+	group = 'verification'
+	description = 'Verifies the built release jar bundles common classes, resources, and expanded mod metadata.'
+	dependsOn(tasks.named('jar'))
+	def jarProvider = tasks.named('jar', Jar).flatMap { it.archiveFile }
+	def enumFile = rootProject.file('common/src/main/java/net/anweisen/notenoughpots/NotEnoughPotsBlockType.java')
+	inputs.file(jarProvider)
+	inputs.file(enumFile)
+	doLast {
+		ModChecks.verifyReleaseJar(jarProvider.get().asFile, enumFile)
+	}
+}
+
+tasks.named('check') {
+	dependsOn(verifyJar)
+}
