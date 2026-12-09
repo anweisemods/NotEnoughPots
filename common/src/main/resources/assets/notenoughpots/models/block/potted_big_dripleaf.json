@@ -111,7 +111,7 @@
       "shade": false,
       "faces": {
         "north": { "uv": [ 3, 0, 14, 16 ], "texture": "#stem" },
-        "south": { "uv": [ 3, 0, 14, 16 ], "texture": "#stem" }
+        "south": { "uv": [ 14, 0, 3, 16 ], "texture": "#stem" }
       }
     },
     {
@@ -121,7 +121,7 @@
       "shade": false,
       "faces": {
         "north": { "uv": [ 3, 0, 14, 16 ], "texture": "#stem" },
-        "south": { "uv": [ 3, 0, 14, 16 ], "texture": "#stem" }
+        "south": { "uv": [ 14, 0, 3, 16 ], "texture": "#stem" }
       }
     }
   ]
