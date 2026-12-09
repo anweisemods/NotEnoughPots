@@ -61,3 +61,5 @@ subprojects {
         enabled = false
     }
 }
+
+apply from: rootProject.file('gradle/mod-checks.gradle')
