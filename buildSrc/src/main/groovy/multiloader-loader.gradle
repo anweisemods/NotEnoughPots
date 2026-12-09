@@ -42,3 +42,26 @@ tasks.named('sourcesJar', Jar) {
 	dependsOn(configurations.commonResources)
 	from(configurations.commonResources)
 }
+
+afterEvaluate {
+	def releaseJarTaskName = tasks.names.contains('remapJar') ? 'remapJar' : 'jar'
+	def verifyJar = tasks.register('verifyJar') {
+		group = 'verification'
+		description = 'Verifies the built release jar bundles common classes, resources, and expanded mod metadata.'
+		dependsOn(tasks.named(releaseJarTaskName))
+		if (tasks.names.contains('reobfJar')) {
+			dependsOn(tasks.named('reobfJar'))
+		}
+		def jarProvider = tasks.named(releaseJarTaskName, org.gradle.api.tasks.bundling.AbstractArchiveTask).flatMap { it.archiveFile }
+		def enumFile = rootProject.file('common/src/main/java/net/anweisen/notenoughpots/NotEnoughPotsBlockType.java')
+		inputs.file(jarProvider)
+		inputs.file(enumFile)
+		doLast {
+			ModChecks.verifyReleaseJar(jarProvider.get().asFile, enumFile, 'data/notenoughpots/loot_table/blocks')
+		}
+	}
+
+	tasks.named('check') {
+		dependsOn(verifyJar)
+	}
+}
