@@ -50,3 +50,5 @@ subprojects {
         it.options.addStringOption('Xdoclint:none', '-quiet')
     }
 }
+
+apply from: rootProject.file('gradle/mod-checks.gradle')
