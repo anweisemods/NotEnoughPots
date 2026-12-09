@@ -1,0 +1,308 @@
+import groovy.json.JsonSlurper
+import java.util.regex.Pattern
+import java.util.zip.ZipFile
+
+def enumPattern = Pattern.compile(/(?m)^\s+(POTTED_[A-Z0-9_]+)\s*\(/)
+def tintRefPattern = Pattern.compile(/NotEnoughPotsBlockType\.(POTTED_[A-Z0-9_]+)/)
+def placeholderPattern = Pattern.compile(/\$\{[A-Za-z0-9_.]+\}/)
+
+def readEnumNames = { File enumFile ->
+	if (!enumFile.isFile()) {
+		throw new GradleException("Missing block type enum: ${enumFile}")
+	}
+	def names = new LinkedHashSet<String>()
+	def matcher = enumPattern.matcher(enumFile.getText('UTF-8'))
+	while (matcher.find()) {
+		names.add(matcher.group(1).toLowerCase(Locale.ROOT))
+	}
+	if (names.isEmpty()) {
+		throw new GradleException("No POTTED_* constants parsed from ${enumFile}")
+	}
+	return names
+}
+
+def repoRootDir = rootProject.projectDir
+def blockTypeEnum = rootProject.file('common/src/main/java/net/anweisen/notenoughpots/NotEnoughPotsBlockType.java')
+def commonResDir = rootProject.file('common/src/main/resources')
+def lootSubdir = 'data/notenoughpots/loot_tables/blocks'
+def hasLootTables = new File(commonResDir, lootSubdir).isDirectory()
+def isLegacy112 = rootProject.findProperty('minecraft_version')?.toString()?.startsWith('1.12') ?: false
+
+def commonTarget = subprojects.find { it.name == 'common' } ?: subprojects.find { it.name == 'forge' }
+if (commonTarget != null) {
+	commonTarget.with {
+		def checkTasks = []
+
+		if (hasLootTables) {
+			def verifyLootTables = tasks.register('verifyLootTables') {
+				group = 'verification'
+				description = 'Verifies every NotEnoughPotsBlockType has a valid loot table and no orphans exist.'
+				inputs.file(blockTypeEnum)
+				inputs.dir(new File(commonResDir, lootSubdir))
+				doLast {
+					def expected = readEnumNames(blockTypeEnum)
+					def lootDir = new File(commonResDir, lootSubdir)
+					def actual = lootDir.listFiles()
+							.findAll { it.isFile() && it.name.endsWith('.json') }
+							.collect { it.name.substring(0, it.name.length() - 5) } as Set<String>
+
+					def missing = (expected - actual).sort()
+					def orphaned = (actual - expected).sort()
+					def errors = []
+					if (missing) errors << "Missing loot tables (${missing.size()}): ${missing.join(', ')}"
+					if (orphaned) errors << "Orphaned loot tables (${orphaned.size()}): ${orphaned.join(', ')}"
+
+					def slurper = new JsonSlurper()
+					for (String name : expected.intersect(actual).sort()) {
+						def file = new File(lootDir, "${name}.json")
+						def json
+						try {
+							json = slurper.parse(file, 'UTF-8')
+						} catch (Exception e) {
+							errors << "Invalid JSON in ${file.name}: ${e.message}"
+							continue
+						}
+						if (json?.type != 'minecraft:block') {
+							errors << "${file.name}: expected type 'minecraft:block', got '${json?.type}'"
+						}
+						def pools = json?.pools
+						if (!(pools instanceof List) || pools.size() != 2) {
+							errors << "${file.name}: expected 2 loot pools (pot + plant), got ${pools instanceof List ? pools.size() : pools}"
+							continue
+						}
+						def drops = pools.collect { pool ->
+							def entries = pool?.entries
+							(entries instanceof List && !entries.isEmpty()) ? entries[0]?.name : null
+						}
+						if (!drops.contains('minecraft:flower_pot')) {
+							errors << "${file.name}: missing 'minecraft:flower_pot' drop pool (got ${drops})"
+						}
+						def otherDrops = drops.findAll { it != 'minecraft:flower_pot' }
+						if (otherDrops.size() != 1 || !(otherDrops[0] instanceof String) || !otherDrops[0].contains(':')) {
+							errors << "${file.name}: expected one plant item drop alongside flower_pot (got ${drops})"
+						}
+					}
+
+					if (errors) {
+						throw new GradleException("Loot table verification failed:\n - " + errors.join('\n - '))
+					}
+				}
+			}
+			checkTasks << verifyLootTables
+		}
+
+		def verifyBlockModels = tasks.register('verifyBlockModels') {
+			group = 'verification'
+			description = 'Verifies blockstates, model parent links, JSON syntax, and pre-26.3 shading keys.'
+			inputs.file(blockTypeEnum)
+			inputs.dir(commonResDir)
+			doLast {
+				def expected = readEnumNames(blockTypeEnum)
+				def errors = []
+				def slurper = new JsonSlurper()
+
+				commonResDir.eachFileRecurse { File f ->
+					if (f.isFile() && f.name.endsWith('.json')) {
+						try {
+							slurper.parse(f, 'UTF-8')
+						} catch (Exception e) {
+							errors << "Invalid JSON in ${commonResDir.toPath().relativize(f.toPath())}: ${e.message}"
+						}
+					}
+				}
+
+				def bsDir = new File(commonResDir, 'assets/notenoughpots/blockstates')
+				def modelsDir = new File(commonResDir, 'assets/notenoughpots/models/block')
+				def actualBs = bsDir.isDirectory()
+						? bsDir.listFiles().findAll { it.isFile() && it.name.endsWith('.json') }
+								.collect { it.name.substring(0, it.name.length() - 5) } as Set<String>
+						: [] as Set<String>
+
+				def missingBs = (expected - actualBs).sort()
+				def orphanedBs = (actualBs - expected).sort()
+				if (missingBs) errors << "Missing blockstates (${missingBs.size()}): ${missingBs.join(', ')}"
+				if (orphanedBs) errors << "Orphaned blockstates (${orphanedBs.size()}): ${orphanedBs.join(', ')}"
+
+				for (String name : expected.intersect(actualBs).sort()) {
+					def bsFile = new File(bsDir, "${name}.json")
+					try {
+						def bs = slurper.parse(bsFile, 'UTF-8')
+						def plain = isLegacy112 ? bs?.variants?.normal : (bs?.variants?.'""' ?: bs?.variants?.get(''))
+						def entry = (plain instanceof List) ? plain[0] : plain
+						def modelRef = entry?.model
+						if (isLegacy112) {
+							if (!(modelRef instanceof String) || !modelRef.startsWith('notenoughpots:')) {
+								errors << "blockstates/${name}.json: missing notenoughpots:... model reference"
+								continue
+							}
+							def modelRel = modelRef.substring('notenoughpots:'.length())
+							if (!new File(modelsDir, "${modelRel}.json").isFile()) {
+								errors << "blockstates/${name}.json: references missing model '${modelRef}'"
+							}
+						} else {
+							if (!(modelRef instanceof String) || !modelRef.startsWith('notenoughpots:block/')) {
+								errors << "blockstates/${name}.json: missing notenoughpots:block/... model reference"
+								continue
+							}
+							def modelRel = modelRef.substring('notenoughpots:block/'.length())
+							if (!new File(modelsDir, "${modelRel}.json").isFile()) {
+								errors << "blockstates/${name}.json: references missing model '${modelRef}'"
+							}
+						}
+					} catch (Exception ignored) {
+					}
+				}
+
+				if (modelsDir.isDirectory()) {
+					modelsDir.listFiles().findAll { it.isFile() && it.name.endsWith('.json') }.sort { it.name }.each { File f ->
+						try {
+							def model = slurper.parse(f, 'UTF-8')
+							def parent = model?.parent
+							if (parent instanceof String && parent.startsWith('notenoughpots:block/')) {
+								def parentRel = parent.substring('notenoughpots:block/'.length())
+								if (!new File(modelsDir, "${parentRel}.json").isFile()) {
+									errors << "models/block/${f.name}: parent '${parent}' does not exist"
+								}
+							}
+							if (model?.elements instanceof List) {
+								model.elements.eachWithIndex { el, idx ->
+									if (el instanceof Map && el.containsKey('shade_direction_override')) {
+										errors << "models/block/${f.name} element[${idx}]: uses 26.3+ 'shade_direction_override' key on pre-26.3 branch"
+									}
+								}
+							}
+						} catch (Exception ignored) {
+						}
+					}
+				}
+
+				if (errors) {
+					throw new GradleException("Block model/asset verification failed:\n - " + errors.join('\n - '))
+				}
+			}
+		}
+		checkTasks << verifyBlockModels
+
+		def verifyClientTints = tasks.register('verifyClientTints') {
+			group = 'verification'
+			description = 'Verifies Fabric and Forge client tint registrations stay in sync.'
+			inputs.files(
+				new File(repoRootDir, 'fabric/src/main/java/net/anweisen/notenoughpots/client/NotEnoughPotsFabricClient.java'),
+				new File(repoRootDir, 'forge/src/main/java/net/anweisen/notenoughpots/client/NotEnoughPotsForgeClient.java')
+			)
+			doLast {
+				def clients = [
+					fabric: new File(repoRootDir, 'fabric/src/main/java/net/anweisen/notenoughpots/client/NotEnoughPotsFabricClient.java'),
+					forge : new File(repoRootDir, 'forge/src/main/java/net/anweisen/notenoughpots/client/NotEnoughPotsForgeClient.java'),
+				]
+				def perLoader = [:]
+				clients.each { loader, file ->
+					if (!file.isFile()) return
+					def code = file.readLines('UTF-8')
+							.collect { it.replaceAll('//.*$', '') }
+							.join('\n')
+					def refs = new LinkedHashSet<String>()
+					def m = tintRefPattern.matcher(code)
+					while (m.find()) {
+						refs.add(m.group(1))
+					}
+					perLoader[loader] = refs
+				}
+				if (perLoader.size() < 2) return
+
+				def allTinted = perLoader.values().flatten() as Set<String>
+				def errors = []
+				perLoader.each { loader, refs ->
+					def missing = (allTinted - refs).sort()
+					if (missing) {
+						errors << "${loader} client is missing tint registrations present in other loaders: ${missing.join(', ')}"
+					}
+				}
+				if (errors) {
+					throw new GradleException("Cross-loader tint parity check failed:\n - " + errors.join('\n - '))
+				}
+			}
+		}
+		checkTasks << verifyClientTints
+
+		commonTarget.afterEvaluate { p ->
+			p.tasks.named('check') {
+				checkTasks.each { dependsOn(it) }
+			}
+		}
+	}
+}
+
+subprojects.findAll { it.name in ['fabric', 'forge'] }.each { loaderProj ->
+	loaderProj.afterEvaluate { p ->
+		def releaseJarTaskName = p.tasks.names.contains('remapJar') ? 'remapJar' : 'jar'
+		def verifyJar = p.tasks.register('verifyJar') {
+			group = 'verification'
+			description = 'Verifies the built release jar bundles common classes, resources, and expanded mod metadata.'
+			dependsOn(p.tasks.named(releaseJarTaskName))
+			if (p.tasks.names.contains('reobfJar')) {
+				dependsOn(p.tasks.named('reobfJar'))
+			}
+			def jarProvider = p.tasks.named(releaseJarTaskName).flatMap { it.archiveFile }
+			inputs.file(jarProvider)
+			inputs.file(blockTypeEnum)
+			doLast {
+				def jarFile = jarProvider.get().asFile
+				if (!jarFile.isFile()) {
+					throw new GradleException("Built jar not found: ${jarFile}")
+				}
+				def expected = readEnumNames(blockTypeEnum)
+				def errors = []
+				def slurper = new JsonSlurper()
+
+				new ZipFile(jarFile).withCloseable { ZipFile zip ->
+					for (String requiredClass : [
+						'net/anweisen/notenoughpots/NotEnoughPotsBlockType.class',
+						'net/anweisen/notenoughpots/IPottedBlockType.class',
+						'net/anweisen/notenoughpots/NotEnoughPotsCommons.class',
+					]) {
+						if (zip.getEntry(requiredClass) == null) {
+							errors << "Missing bundled common class: ${requiredClass}"
+						}
+					}
+
+					for (String metaPath : ['fabric.mod.json', 'META-INF/mods.toml', 'mcmod.info', 'pack.mcmeta']) {
+						def entry = zip.getEntry(metaPath)
+						if (entry == null) continue
+						def text = zip.getInputStream(entry).getText('UTF-8')
+						def m = placeholderPattern.matcher(text)
+						while (m.find()) {
+							errors << "${metaPath} contains unexpanded placeholder '${m.group()}'"
+						}
+						if (metaPath.endsWith('.json') || metaPath == 'pack.mcmeta' || metaPath == 'mcmod.info') {
+							try {
+								slurper.parseText(text)
+							} catch (Exception e) {
+								errors << "${metaPath} is not valid JSON: ${e.message}"
+							}
+						}
+					}
+
+					if (hasLootTables) {
+						def missingLoot = expected.findAll { zip.getEntry("${lootSubdir}/${it}.json") == null }
+						if (missingLoot) {
+							errors << "Jar is missing ${missingLoot.size()} loot tables: ${missingLoot.take(5).join(', ')}"
+						}
+					}
+					def missingBs = expected.findAll { zip.getEntry("assets/notenoughpots/blockstates/${it}.json") == null }
+					if (missingBs) {
+						errors << "Jar is missing ${missingBs.size()} blockstates: ${missingBs.take(5).join(', ')}"
+					}
+				}
+
+				if (errors) {
+					throw new GradleException("Jar verification failed for ${jarFile.name}:\n - " + errors.join('\n - '))
+				}
+			}
+		}
+
+		p.tasks.named('check') {
+			dependsOn(verifyJar)
+		}
+	}
+}
