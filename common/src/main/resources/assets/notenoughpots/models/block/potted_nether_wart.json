@@ -76,7 +76,7 @@
       "shade_direction_override": "up",
       "faces": {
         "north": { "uv": [ 1, 0, 7, 16 ], "texture": "#crop" },
-        "south": { "uv": [ 1, 0, 7, 16 ], "texture": "#crop" }
+        "south": { "uv": [ 7, 0, 1, 16 ], "texture": "#crop" }
       }
     }
   ]
