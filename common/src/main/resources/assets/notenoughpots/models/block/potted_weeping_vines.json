@@ -66,7 +66,7 @@
       "shade": false,
       "faces": {
         "north": { "uv": [ 0, 0, 8, 16 ], "texture": "#plant" },
-        "south": { "uv": [ 0, 0, 8, 16 ], "texture": "#plant" }
+        "south": { "uv": [ 8, 0, 0, 16 ], "texture": "#plant" }
       }
     },
     {
@@ -76,7 +76,7 @@
       "shade": false,
       "faces": {
         "west": { "uv": [ 0, 0, 8, 16 ], "texture": "#plant" },
-        "east": { "uv": [ 0, 0, 8, 16 ], "texture": "#plant" }
+        "east": { "uv": [ 8, 0, 0, 16 ], "texture": "#plant" }
       }
     }
   ]
