@@ -65,7 +65,7 @@
       "shade_direction_override": "up",
       "faces": {
         "north": { "uv": [ 0, 0, 16, 16 ], "texture": "#plant", "tintindex": 0 },
-        "south": { "uv": [ 0, 0, 16, 16 ], "texture": "#plant", "tintindex": 0 }
+        "south": { "uv": [ 16, 0, 0, 16 ], "texture": "#plant", "tintindex": 0 }
       }
     },
     {
@@ -75,7 +75,7 @@
       "shade_direction_override": "up",
       "faces": {
         "west": { "uv": [ 0, 0, 16, 16 ], "texture": "#plant", "tintindex": 0 },
-        "east": { "uv": [ 0, 0, 16, 16 ], "texture": "#plant", "tintindex": 0 }
+        "east": { "uv": [ 16, 0, 0, 16 ], "texture": "#plant", "tintindex": 0 }
       }
     }
   ]
