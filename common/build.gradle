@@ -39,3 +39,49 @@ artifacts {
 	commonResources sourceSets.main.resources.sourceDirectories.singleFile
 }
 
+
+def blockTypeEnum = file('src/main/java/net/anweisen/notenoughpots/NotEnoughPotsBlockType.java')
+def commonResDir = file('src/main/resources')
+def galleryConfig = rootProject.file('gallery.json')
+def repoRootDir = rootProject.projectDir
+def lootSubdir = 'data/notenoughpots/loot_table/blocks'
+
+def verifyLootTables = tasks.register('verifyLootTables') {
+	group = 'verification'
+	description = 'Verifies every NotEnoughPotsBlockType has a valid loot table and no orphans exist.'
+	inputs.file(blockTypeEnum)
+	inputs.dir(new File(commonResDir, lootSubdir))
+	doLast {
+		ModChecks.verifyLootTables(blockTypeEnum, commonResDir, lootSubdir)
+	}
+}
+
+def verifyBlockModels = tasks.register('verifyBlockModels') {
+	group = 'verification'
+	description = 'Verifies blockstates, model parent links, JSON syntax, shading keys, and gallery.json references.'
+	inputs.file(blockTypeEnum)
+	inputs.dir(commonResDir)
+	if (galleryConfig.exists()) {
+		inputs.file(galleryConfig)
+	}
+	doLast {
+		ModChecks.verifyBlockModels(blockTypeEnum, commonResDir, galleryConfig, false)
+	}
+}
+
+def verifyClientTints = tasks.register('verifyClientTints') {
+	group = 'verification'
+	description = 'Verifies Fabric, NeoForge, and Forge client tint registrations stay in sync.'
+	inputs.files(
+		new File(repoRootDir, 'fabric/src/main/java/net/anweisen/notenoughpots/client/NotEnoughPotsFabricClient.java'),
+		new File(repoRootDir, 'neoforge/src/main/java/net/anweisen/notenoughpots/client/NotEnoughPotsNeoForgeClient.java'),
+		new File(repoRootDir, 'forge/src/main/java/net/anweisen/notenoughpots/client/NotEnoughPotsForgeClient.java')
+	)
+	doLast {
+		ModChecks.verifyClientTints(repoRootDir)
+	}
+}
+
+tasks.named('check') {
+	dependsOn(verifyLootTables, verifyBlockModels, verifyClientTints)
+}
