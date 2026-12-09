@@ -54,9 +54,10 @@
     },
     {
       "name": "dirt_fill",
-      "from": [6, 1, 6],
+      "from": [6, 0, 6],
       "to": [10, 4, 10],
       "faces": {
+        "down": {"uv": [6, 12, 10, 16], "texture": "#flowerpot", "cullface": "down"},
         "up": {"uv": [6, 6, 10, 10], "texture": "#dirt"}
       }
     },
@@ -69,7 +70,7 @@
       "shade": false,
       "faces": {
         "north": {"uv": [1, 0, 15, 16], "texture": "#plant"},
-        "south": {"uv": [1, 0, 15, 16], "texture": "#plant"}
+        "south": {"uv": [15, 0, 1, 16], "texture": "#plant"}
       }
     },
     {
@@ -80,7 +81,7 @@
       "shade": false,
       "faces": {
         "north": {"uv": [1, 0, 15, 16], "texture": "#plant"},
-        "south": {"uv": [1, 0, 15, 16], "texture": "#plant"}
+        "south": {"uv": [15, 0, 1, 16], "texture": "#plant"}
       }
     }
   ]
