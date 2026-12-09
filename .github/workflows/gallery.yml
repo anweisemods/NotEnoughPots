@@ -1,4 +1,4 @@
-name: Gallery
+name: gallery
 
 # Renders every potted variant on this branch. Each branch is one Minecraft version, so
 # the artifact is per version; only the default branch publishes to Pages.
@@ -61,14 +61,17 @@ jobs:
           if-no-files-found: error
 
       - uses: actions/upload-pages-artifact@v3
-        if: github.ref_name == github.event.repository.default_branch
+        if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && github.event_name != 'pull_request'
         with:
           path: build/gallery
 
   publish:
     needs: render
-    if: github.ref_name == github.event.repository.default_branch && github.event_name != 'pull_request'
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
+    concurrency:
+      group: pages
+      cancel-in-progress: false
     permissions:
       pages: write
       id-token: write
