@@ -48,4 +48,5 @@ rootProject.name = 'NotEnoughPots'
 include('common')
 include('fabric')
 include('neoforge')
-include('forge')
+// Forge 26.4 is not released yet; uncomment here (and add forge back to .github/workflows/build.yml) once it lands
+// include('forge')

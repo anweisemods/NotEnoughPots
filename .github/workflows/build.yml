@@ -9,7 +9,7 @@ jobs:
           25  # Minimum supported by Minecraft
         ]
         os: [ubuntu-latest]
-        mod_loader: [fabric, forge, neoforge]  # Add loaders to matrix
+        mod_loader: [fabric, neoforge]  # Add forge back once Forge 26.4 lands
     runs-on: ${{ matrix.os }}
     steps:
       - name: Checkout repository
