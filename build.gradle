@@ -42,3 +42,5 @@ subprojects {
         it.options.release = 16
     }
 }
+
+apply from: rootProject.file('gradle/mod-checks.gradle')
