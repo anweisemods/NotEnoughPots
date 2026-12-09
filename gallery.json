@@ -12,6 +12,22 @@
   ],
   "enum_java": "common/src/main/java/net/anweisen/notenoughpots/NotEnoughPotsBlockType.java",
   "since_base": "1.12.2",
+  "added_in": {
+    "1.6": [
+      "shroomlight",
+      "moss_carpet",
+      "amethyst_cluster",
+      "large_amethyst_bud",
+      "medium_amethyst_bud",
+      "small_amethyst_bud",
+      "pointed_dripstone",
+      "frogspawn",
+      "pale_moss_carpet",
+      "sulfur_spike",
+      "ice_crystal",
+      "icicle"
+    ]
+  },
   "item_namespace": "minecraft",
   "item_aliases": {
     "beetroots": "beetroot_seeds",
