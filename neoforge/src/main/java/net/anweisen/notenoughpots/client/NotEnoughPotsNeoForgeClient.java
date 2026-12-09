@@ -81,6 +81,8 @@ public class NotEnoughPotsNeoForgeClient {
     event.register(warmWaterBlockColor(), NotEnoughPotsBlockType.POTTED_BUBBLE_CORAL_FAN.findBlock());
     event.register(warmWaterBlockColor(), NotEnoughPotsBlockType.POTTED_FIRE_CORAL_FAN.findBlock());
     event.register(warmWaterBlockColor(), NotEnoughPotsBlockType.POTTED_HORN_CORAL_FAN.findBlock());
+    // 1.19+
+    event.register(warmWaterBlockColor(), NotEnoughPotsBlockType.POTTED_FROGSPAWN.findBlock());
   }
 
   private static List<BlockTintSource> mimicBlockColor(BlockColors colors, Block template) {

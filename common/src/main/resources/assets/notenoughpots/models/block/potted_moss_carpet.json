@@ -1,0 +1,7 @@
+{
+  "ambientocclusion": false,
+  "parent": "notenoughpots:block/template_potted_carpet",
+  "textures": {
+    "carpet": "minecraft:block/moss_block"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "ambientocclusion": false,
+  "parent": "notenoughpots:block/template_potted_crystal",
+  "textures": {
+    "dirt": "minecraft:block/sulfur",
+    "plant": "minecraft:block/sulfur_spike_up_tip"
+  }
+}

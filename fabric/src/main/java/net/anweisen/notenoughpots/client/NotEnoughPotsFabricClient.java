@@ -73,6 +73,8 @@ public class NotEnoughPotsFabricClient implements ClientModInitializer {
     BlockColorRegistry.register(warmWaterBlockColor(), NotEnoughPotsBlockType.POTTED_BUBBLE_CORAL_FAN.findBlock());
     BlockColorRegistry.register(warmWaterBlockColor(), NotEnoughPotsBlockType.POTTED_FIRE_CORAL_FAN.findBlock());
     BlockColorRegistry.register(warmWaterBlockColor(), NotEnoughPotsBlockType.POTTED_HORN_CORAL_FAN.findBlock());
+    // 1.19+
+    BlockColorRegistry.register(warmWaterBlockColor(), NotEnoughPotsBlockType.POTTED_FROGSPAWN.findBlock());
   }
 
   private static List<BlockTintSource> mimicBlockColor(Block template) {
